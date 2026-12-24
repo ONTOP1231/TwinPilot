@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TwinPilot v2</title>
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --surface: #111319;
+    --surface-2: #161a24;
+    --neon: #00d2ff;
+    --neon-soft: rgba(0, 210, 255, 0.16);
+    --neon-glow: rgba(0, 210, 255, 0.42);
+    --danger: #ff4d6d;
+    --danger-bg: rgba(255, 77, 109, 0.16);
+    --ok: #2ee59d;
+    --text: #e9f8ff;
+    --muted: #7ea7bc;
+    --border: rgba(0, 210, 255, 0.35);
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    font-family: "Segoe UI", "Cairo", "Tahoma", sans-serif;
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  body.standalone-preview {
+    background:
+      radial-gradient(circle at 20% 20%, rgba(0, 210, 255, 0.12), transparent 45%),
+      radial-gradient(circle at 80% 70%, rgba(16, 40, 68, 0.55), transparent 55%),
+      linear-gradient(135deg, #05070b 0%, #0b111c 60%, #07090e 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 28px;
+  }
+
+  .shell {
+    width: 100%;
+    max-width: 780px;
+    background: rgba(10, 10, 12, 0.94);
+    border: 1.5px solid var(--neon);
+    border-radius: var(--radius);
+    box-shadow:
+      0 0 26px rgba(0, 210, 255, 0.24),
+      0 18px 48px rgba(0, 0, 0, 0.65),
+      inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    backdrop-filter: blur(18px);
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    cursor: grab;
+  }
+  .header:active { cursor: grabbing; }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+  .brand img {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    filter: drop-shadow(0 0 6px var(--neon-glow));
+  }
+  .brand-name {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--neon);
+    letter-spacing: 0.4px;
+  }
+  .shortcut-hint {
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface);
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pill-btn {
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 999px;
+    padding: 4px 11px;
+    font-size: 11.5px;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .pill-btn:hover {
+    border-color: var(--neon);
+    color: var(--neon);
+    background: var(--neon-soft);
+  }
+  .icon-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--muted);
+    border: 1px solid rgba(255,255,255,0.08);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    transition: 0.15s ease;
+  }
+  .icon-btn:hover {
+    color: var(--neon);
+    border-color: var(--neon);
+    background: var(--neon-soft);
+  }
+
+  /* Command Row */
+  .cmd-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .input-wrap {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px;
+    padding: 0 12px;
+    transition: 0.18s ease;
+  }
+  .input-wrap:focus-within {
+    border-color: var(--neon);
+    box-shadow: 0 0 0 2px rgba(0, 210, 255, 0.15);
+  }
+
+  #cmdInput {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-size: 13.5px;
+    padding: 10px 4px;
+    font-family: inherit;
+    user-select: text;
+  }
+  #cmdInput::placeholder { color: #567385; }
+
+  /* Live Voice Button + Waveform */
+  .voice-btn {
+    height: 40px;
+    min-width: 44px;
+    padding: 0 11px;
+    border-radius: 12px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+  }
+  .voice-btn:hover { border-color: var(--neon); color: var(--neon); }
+  .voice-btn.active {
+    background: rgba(0, 210, 255, 0.18);
+    border-color: var(--neon);
+    color: var(--neon);
+    box-shadow: 0 0 14px rgba(0, 210, 255, 0.35);
+  }
+
+  .wave {
+    display: none;
+    align-items: center;
+    gap: 2px;
+    height: 16px;
+  }
+  .voice-btn.active .wave { display: inline-flex; }
+  .wave span {
+    width: 3px;
+    height: 6px;
+    border-radius: 3px;
+    background: var(--neon);
+    animation: bounce 0.75s ease-in-out infinite;
+  }
+  .wave span:nth-child(2) { animation-delay: 0.15s; }
+  .wave span:nth-child(3) { animation-delay: 0.30s; }
+  .wave span:nth-child(4) { animation-delay: 0.45s; }
+  @keyframes bounce {
+    0%, 100% { height: 5px; opacity: 0.65; }
+    50% { height: 15px; opacity: 1; }
+  }
+
+  .run-btn {
+    height: 40px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 12px;
+    background: var(--neon);
+    color: #05080d;
+    font-weight: 800;
+    font-size: 13.5px;
+    cursor: pointer;
+    box-shadow: 0 0 16px rgba(0, 210, 255, 0.32);
+    transition: 0.16s ease;
+  }
+  .run-btn:hover { background: #4ae2ff; transform: translateY(-1px); }
+
+  .stop-btn {
+    display: none;
+    height: 40px;
+    padding: 0 18px;
+    border: 1px solid var(--danger);
+    border-radius: 12px;
+    background: var(--danger-bg);
+    color: #ff859b;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  /* Status Bar */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--muted);
+    padding: 0 4px;
+    gap: 10px;
+  }
+  .status-left {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 8px rgba(46, 229, 157, 0.7);
+    flex-shrink: 0;
+  }
+  .dot.busy { background: var(--neon); box-shadow: 0 0 10px var(--neon); }
+  .dot.err { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+
+  .cursor-tag {
+    font-size: 10.5px;
+    color: var(--neon);
+    background: var(--neon-soft);
+    border: 1px solid rgba(0, 210, 255, 0.28);
+    border-radius: 999px;
+    padding: 2px 8px;
+    flex-shrink: 0;
+  }
+
+  /* Dry Run Panel */
+  .panel {
+    display: none;
+    background: var(--surface);
+    border: 1px solid rgba(0, 210, 255, 0.28);
+    border-radius: 12px;
+    padding: 10px 12px;
+    gap: 8px;
+    flex-direction: column;
+  }
+  .panel.open { display: flex; }
+
+  .preview-list {
+    font-size: 12px;
+    color: #c8ecff;
+    line-height: 1.55;
+    max-height: 110px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    background: #0b0e14;
+    border-radius: 8px;
+    padding: 8px;
+    border: 1px solid rgba(255,255,255,0.06);
+    user-select: text;
+  }
+
+  /* Settings Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 10px;
+  }
+  .field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .field.full { grid-column: 1 / -1; }
+  .field label {
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .field input, .field select {
+    background: #0c0f15;
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 9px;
+    padding: 7px 9px;
+    font-size: 12px;
+    outline: none;
+    font-family: inherit;
+    user-select: text;
+  }
+  .field input:focus, .field select:focus { border-color: var(--neon); }
+
+  .inline-row { display: flex; gap: 6px; align-items: center; }
+  .inline-row input, .inline-row select { flex: 1; }
+
+  .toggles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-top: 2px;
+  }
+  .toggles label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11.5px;
+    color: #ccebff;
+    cursor: pointer;
+  }
+  .toggles input[type="checkbox"] {
+    accent-color: var(--neon);
+    width: 14px;
+    height: 14px;
+  }
+
+  .panel-footer {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 2px;
+  }
+</style>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <div class="header" id="dragHeader">
+      <div class="brand">
+        <img id="logoImg" src="logo.png" alt="TwinPilot" />
+        <span class="brand-name">TwinPilot</span>
+        <span class="shortcut-hint">Ctrl+Shift+Space</span>
+      </div>
+      <div class="header-actions">
+        <button class="pill-btn" id="modelPill" title="تغيير المزود أو النموذج">
+          <span>◆</span><span id="modelLabel">gemini-3.8-flash</span>
+        </button>
+        <button class="icon-btn" id="settingsToggle" title="الإعدادات">⚙</button>
+        <button class="icon-btn" id="hideBtn" title="إخفاء">—</button>
+      </div>
+    </div>
+
+    <div class="cmd-row">
+      <div class="input-wrap">
+        <input id="cmdInput" type="text" placeholder="تحدث أو اكتب أمرك... مثال: افتح المفكرة واكتب مرحباً" />
+      </div>
+      <button class="voice-btn" id="voiceBtn" title="تشغيل/إيقاف المحادثة الصوتية السريعة">
+        <span>🎙</span>
+        <span class="wave"><span></span><span></span><span></span><span></span></span>
+      </button>
+      <button class="run-btn" id="runBtn">تنفيذ</button>
+      <button class="stop-btn" id="stopBtn">إيقاف ✕</button>
+    </div>
+
+    <div class="status-bar">
+      <div class="status-left">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">جاهز — Gemini (gemini-3.8-flash)</span>
+      </div>
+      <span class="cursor-tag" id="cursorBadge">🖱 ماوس TwinPilot جاهز</span>
+    </div>
+
+    <!-- Dry Run Approval Panel -->
+    <div class="panel" id="previewPanel">
+      <div style="font-size:12px;color:var(--neon);font-weight:700;">معاينة الخطة قبل التنفيذ (Dry Run)</div>
+      <div class="preview-list" id="previewList"></div>
+      <div class="panel-footer">
+        <button class="pill-btn" id="rejectBtn" style="border-color:var(--danger);color:#ff859b;">✕ إلغاء</button>
+        <button class="run-btn" id="approveBtn" style="height:32px;padding:0 14px;font-size:12px;">✓ اعتماد وتنفيذ</button>
+      </div>
+    </div>
+
+    <!-- Settings Panel -->
+    <div class="panel" id="settingsPanel">
+      <div class="grid">
+        <div class="field">
+          <label>مزود الذكاء (Provider)</label>
+          <select id="providerSelect">
+            <option>Gemini</option>
+            <option>OpenAI</option>
+            <option>OpenRouter</option>
+            <option>DeepSeek</option>
+            <option>Groq</option>
+            <option>Ollama (Local)</option>
+            <option>LM Studio (Local)</option>
+            <option>Custom OpenAI-Compatible</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Base URL</label>
+          <input id="baseUrlInput" type="text" placeholder="https://..." />
+        </div>
+
+        <div class="field">
+          <label>API Key (للذكاء والتحليل)</label>
+          <input id="apiKeyInput" type="password" placeholder="أدخل API Key أو اتركه فارغاً للمحلي" />
+        </div>
+
+        <div class="field">
+          <label>النموذج (اختر أو اكتب أي اسم)</label>
+          <div class="inline-row">
+            <input id="modelInput" list="modelSuggestions" placeholder="gemini-3.8-flash" />
+            <datalist id="modelSuggestions"></datalist>
+            <button class="pill-btn" id="fetchModelsBtn" type="button">↻ جلب</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>محرك الصوت السريع (STT)</label>
+          <select id="sttProviderSelect">
+            <option value="google">Google Free (سريع - بدون مفتاح)</option>
+            <option value="groq">Groq Whisper (فوري ~250ms)</option>
+            <option value="openai">OpenAI Whisper</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>مفتاح الصوت (اختياري لـ Groq/OpenAI Whisper)</label>
+          <input id="sttKeyInput" type="password" placeholder="يُترك فارغاً إذا اخترت Google أو نفس المفتاح" />
+        </div>
+
+        <div class="field">
+          <label>لغة الاستماع</label>
+          <select id="voiceLangSelect">
+            <option value="ar-SA">العربية (السعودية)</option>
+            <option value="ar-EG">العربية (مصر)</option>
+            <option value="en-US">English (US)</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>ضغط الشاشة (للسرعة)</label>
+          <select id="imgFmtSelect">
+            <option value="WEBP">WEBP (الأسرع والأخف)</option>
+            <option value="JPEG">JPEG</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="toggles">
+        <label><input type="checkbox" id="virtualCursorChk" checked /> إظهار الماوس الثانوي المخصص</label>
+        <label><input type="checkbox" id="dryRunChk" /> وضع المعاينة قبل التنفيذ (Dry Run)</label>
+        <label><input type="checkbox" id="autoSendVoiceChk" checked /> تنفيذ مباشر بمجرد التوقف عن الكلام</label>
+      </div>
+
+      <div class="panel-footer">
+        <button class="pill-btn" id="closeSettingsBtn">إغلاق</button>
+        <button class="run-btn" id="saveSettingsBtn" style="height:32px;padding:0 16px;font-size:12px;">حفظ الإعدادات</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const PRESETS = {
+    "Gemini": { url: "https://generativelanguage.googleapis.com/v1beta", model: "gemini-3.8-flash", models: ["gemini-3.8-flash", "gemini-4-hydrogen", "gemini-3.5-flash-lite", "gemini-3.1-pro-preview"] },
+    "OpenAI": { url: "https://api.openai.com/v1", model: "gpt-4o-mini", models: ["gpt-4o-mini", "gpt-4o", "gpt-4.1-mini"] },
+    "OpenRouter": { url: "https://openrouter.ai/api/v1", model: "google/gemini-3.8-flash", models: ["google/gemini-3.8-flash", "openai/gpt-4o-mini", "anthropic/claude-3.5-sonnet"] },
+    "DeepSeek": { url: "https://api.deepseek.com/v1", model: "deepseek-chat", models: ["deepseek-chat", "deepseek-reasoner"] },
+    "Groq": { url: "https://api.groq.com/openai/v1", model: "llama-3.2-90b-vision-preview", models: ["llama-3.2-90b-vision-preview", "meta-llama/llama-4-scout-17b-16e-instruct"] },
+    "Ollama (Local)": { url: "http://localhost:11434/v1", model: "llava", models: ["llava", "llama3.2-vision", "qwen2.5vl"] },
+    "LM Studio (Local)": { url: "http://localhost:1234/v1", model: "local-model", models: ["local-model"] },
+    "Custom OpenAI-Compatible": { url: "http://localhost:8000/v1", model: "default", models: ["default"] }
+  };
+
+  let bridge = null;
+  let liveVoice = false;
+
+  const $ = (id) => document.getElementById(id);
+
+  function fillDatalist(models) {
+    const dl = $("modelSuggestions");
+    dl.innerHTML = "";
+    (models || []).forEach(m => {
+      const opt = document.createElement("option");
+      opt.value = m;
+      dl.appendChild(opt);
+    });
+  }
+
+  function setStatus(text, state = "ready") {
+    $("statusText").textContent = text;
+    const dot = $("statusDot");
+    dot.className = "dot" + (state === "busy" ? " busy" : state === "err" ? " err" : "");
+  }
+
+  function setRunning(running) {
+    $("runBtn").style.display = running ? "none" : "inline-flex";
+    $("stopBtn").style.display = running ? "inline-flex" : "none";
+  }
+
+  function applySettingsToUI(s) {
+    $("providerSelect").value = s.provider || "Gemini";
+    $("baseUrlInput").value = s.base_url || "";
+    $("apiKeyInput").value = s.api_key || "";
+    $("modelInput").value = s.model || "gemini-3.8-flash";
+    $("modelLabel").textContent = s.model || "gemini-3.8-flash";
+    $("sttProviderSelect").value = s.stt_provider || "google";
+    $("sttKeyInput").value = s.stt_api_key || "";
+    $("voiceLangSelect").value = s.voice_lang || "ar-SA";
+    $("imgFmtSelect").value = s.image_format || "WEBP";
+    $("virtualCursorChk").checked = s.virtual_cursor !== false;
+    $("dryRunChk").checked = !!s.dry_run;
+    $("autoSendVoiceChk").checked = s.auto_send_voice !== false;
+    $("cursorBadge").textContent = s.virtual_cursor !== false ? "🖱 ماوس TwinPilot مفعّل" : "🖱 الماوس الثانوي متوقف";
+    fillDatalist((PRESETS[s.provider] || {}).models || []);
+  }
+
+  function collectSettings() {
+    return {
+      provider: $("providerSelect").value,
+      base_url: $("baseUrlInput").value.trim(),
+      api_key: $("apiKeyInput").value.trim(),
+      model: $("modelInput").value.trim(),
+      stt_provider: $("sttProviderSelect").value,
+      stt_api_key: $("sttKeyInput").value.trim(),
+      voice_lang: $("voiceLangSelect").value,
+      image_format: $("imgFmtSelect").value,
+      virtual_cursor: $("virtualCursorChk").checked,
+      dry_run: $("dryRunChk").checked,
+      auto_send_voice: $("autoSendVoiceChk").checked
+    };
+  }
+
+  function sendCommand() {
+    const goal = $("cmdInput").value.trim();
+    if (!goal) return;
+    if (bridge) {
+      bridge.run_command(goal);
+    } else {
+      setRunning(true);
+      setStatus("معاينة تصميم فقط: سيتم تنفيذ «" + goal + "» عبر الماوس الثانوي.", "busy");
+      setTimeout(() => { setRunning(false); setStatus("جاهز — Gemini (gemini-3.8-flash)", "ready"); }, 1600);
+    }
+  }
+
+  $("runBtn").onclick = sendCommand;
+  $("cmdInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendCommand(); });
+
+  $("stopBtn").onclick = () => { if (bridge) bridge.cancel_command(); else setRunning(false); };
+  $("hideBtn").onclick = () => { if (bridge) bridge.hide_window(); };
+
+  const toggleSettings = () => {
+    $("settingsPanel").classList.toggle("open");
+    if (bridge) bridge.resize_window(document.body.scrollHeight + 4);
+  };
+  $("settingsToggle").onclick = toggleSettings;
+  $("modelPill").onclick = toggleSettings;
+  $("closeSettingsBtn").onclick = toggleSettings;
+
+  $("providerSelect").onchange = () => {
+    const p = PRESETS[$("providerSelect").value];
+    if (p) {
+      $("baseUrlInput").value = p.url;
+      $("modelInput").value = p.model;
+      fillDatalist(p.models);
+    }
+  };
+
+  $("fetchModelsBtn").onclick = () => {
+    if (bridge) {
+      setStatus("جاري جلب النماذج المتاحة...", "busy");
+      bridge.fetch_models($("providerSelect").value, $("baseUrlInput").value.trim(), $("apiKeyInput").value.trim());
+    } else {
+      setStatus("في وضع التطبيق الفعلي يتم جلب النماذج مباشرة من API.");
+    }
+  };
+
+  $("saveSettingsBtn").onclick = () => {
+    const s = collectSettings();
+    $("modelLabel").textContent = s.model;
+    $("cursorBadge").textContent = s.virtual_cursor ? "🖱 ماوس TwinPilot مفعّل" : "🖱 الماوس الثانوي متوقف";
+    $("settingsPanel").classList.remove("open");
+    if (bridge) {
+      bridge.save_settings_json(JSON.stringify(s));
+      bridge.resize_window(document.body.scrollHeight + 4);
+    }
+    setStatus("تم حفظ الإعدادات — " + s.provider + " (" + s.model + ")", "ready");
+  };
+
+  $("voiceBtn").onclick = () => {
+    liveVoice = !liveVoice;
+    $("voiceBtn").classList.toggle("active", liveVoice);
+    if (bridge) {
+      bridge.toggle_live_voice(liveVoice);
+    } else {
+      setStatus(liveVoice ? "وضع المحادثة الصوتية السريعة مفعّل (معاينة الموجة)" : "جاهز — Gemini (gemini-3.8-flash)", liveVoice ? "busy" : "ready");
+    }
+  };
+
+  $("approveBtn").onclick = () => {
+    $("previewPanel").classList.remove("open");
+    if (bridge) bridge.respond_preview(true);
+  };
+  $("rejectBtn").onclick = () => {
+    $("previewPanel").classList.remove("open");
+    if (bridge) bridge.respond_preview(false);
+  };
+
+  // Dragging native frameless window
+  let dragging = false, sx = 0, sy = 0;
+  $("dragHeader").addEventListener("mousedown", (e) => {
+    if (e.target.closest("button")) return;
+    dragging = true;
+    sx = e.screenX; sy = e.screenY;
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (!dragging || !bridge) return;
+    bridge.move_window(e.screenX - sx, e.screenY - sy);
+    sx = e.screenX; sy = e.screenY;
+  });
+  window.addEventListener("mouseup", () => { dragging = false; });
+
+  // Python -> JS hooks
+  window.tpUpdateStatus = (msg, state) => setStatus(msg, state || "busy");
+  window.tpSetRunning = (flag) => setRunning(flag);
+  window.tpSetInput = (text) => { $("cmdInput").value = text; };
+  window.tpSetVoiceActive = (active) => { liveVoice = active; $("voiceBtn").classList.toggle("active", active); };
+  window.tpShowPreview = (text) => {
+    $("previewList").textContent = text;
+    $("previewPanel").classList.add("open");
+    if (bridge) bridge.resize_window(document.body.scrollHeight + 4);
+  };
+  window.tpHidePreview = () => {
+    $("previewPanel").classList.remove("open");
+    if (bridge) bridge.resize_window(document.body.scrollHeight + 4);
+  };
+  window.tpModelsLoaded = (jsonStr) => {
+    const arr = JSON.parse(jsonStr);
+    fillDatalist(arr);
+    setStatus("تم جلب " + arr.length + " نموذجاً بنجاح.", "ready");
+  };
+
+  // Init Qt WebChannel or standalone browser preview
+  if (typeof qt !== "undefined" && qt.webChannelTransport) {
+    const s = document.createElement("script");
+    s.src = "qrc:///qtwebchannel/qwebchannel.js";
+    s.onload = () => {
+      new QWebChannel(qt.webChannelTransport, (channel) => {
+        bridge = channel.objects.bridge;
+        bridge.get_settings_json((raw) => applySettingsToUI(JSON.parse(raw)));
+      });
+    };
+    document.head.appendChild(s);
+  } else {
+    document.body.classList.add("standalone-preview");
+    applySettingsToUI({ provider: "Gemini", model: "gemini-3.8-flash", virtual_cursor: true, auto_send_voice: true });
+  }
+</script>
+</body>
+</html>
