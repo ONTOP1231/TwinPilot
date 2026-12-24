@@ -1,0 +1,10 @@
+PyQt6>=6.7.0
+PyQt6-WebEngine>=6.7.0
+mss>=9.0.1
+Pillow>=10.4.0
+pyautogui>=0.9.54
+pyperclip>=1.9.0
+keyboard>=0.13.5
+requests>=2.32.3
+SpeechRecognition>=3.10.4
+PyAudio>=0.2.14
